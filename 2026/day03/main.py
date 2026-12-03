@@ -24,9 +24,12 @@ print(total)
 # Part 2
 
 trees = []
+ts = set()
 for y in range(h):
     poses = [(x, y) for x in range(w) if G[y][x] == '#']
     trees.extend(poses)
+    for p in poses:
+        ts.add(p)
 
 pairs = list(combinations(trees, 2))
 total = 0
@@ -38,8 +41,8 @@ for p in list(pairs):
     dx = p[1][0] - p[0][0]
     dy = p[1][1] - p[0][1]
 
-    if (((p[1][0] - dy, p[1][1] + dx) in trees) and
-        ((p[1][0] - dy - dx, p[1][1] + dx - dy) in trees)):
+    if (((p[1][0] - dy, p[1][1] + dx) in ts) and
+        ((p[1][0] - dy - dx, p[1][1] + dx - dy) in ts)):
         total += 1
 
 
