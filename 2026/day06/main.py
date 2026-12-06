@@ -20,14 +20,19 @@ rev_coords = {}
 
 
 visited = set()
-corners = set()
-edges = set()
 top_edge = set()
-for n in G:
-  if len(G[n]) == 2:
-    corners.add(n)
-  if len(G[n]) == 3:
-    edges.add(n)
+
+def find_corners_and_edges():
+  corners = set()
+  edges = set()
+  for n in G:
+    if len(G[n]) == 2:
+      corners.add(n)
+    if len(G[n]) == 3:
+      edges.add(n)
+  return corners, edges
+
+corners, edges = find_corners_and_edges()
 
 center = None
 for n in G:
@@ -42,8 +47,7 @@ for n in G:
 print("Part 1", center)
 
 def outer_ring(ox, oy, top_left):
-  global corners, edges, visited, top_edge, fake_coords, rev_coords
-  print("outer_ring", ox, oy, top_left)
+  global top_edge
   x,y = ox, oy
   s = top_left
   fake_coords[s] = (x, y)
@@ -85,40 +89,23 @@ def outer_ring(ox, oy, top_left):
       frontier = neighbor
   assert(len(((G[rev_coords[(ox, oy+1)]] | G[rev_coords[(ox+1, oy)]]) - visited)) == 1)
   nxt = ((G[rev_coords[(ox, oy+1)]] | G[rev_coords[(ox+1, oy)]]) - visited).pop()
-  print(nxt)
   fake_coords[nxt] = (ox+1, oy+1)
   rev_coords[(ox+1, oy+1)] = nxt
   return nxt, (ox+1, oy+1)
 
 
-px, py = 0,0
-s = next(iter(corners))
-ntl, np = outer_ring(0,0,s)
+ntl, np = next(iter(corners)), (0, 0)
 
 while ntl != center:
+  ntl, np = outer_ring(np[0], np[1], ntl)
+
+  # peel off the ring we just walked, ready for the next one in
   for n in visited:
     del(G[n])
     for g in G:
       G[g] -= {n}
-
-  corners = set()
-  edges = set()
   visited = set()
-  for n in G:
-    if len(G[n]) == 2:
-      corners.add(n)
-    if len(G[n]) == 3:
-      edges.add(n)
-  print(ntl)
-  ntl, np = outer_ring(np[0], np[1], ntl)
-
-print(len(fake_coords))
-
-print(fake_coords.keys() - graph.keys())
-
-print(fake_coords[1])
-print(fake_coords[2])
-print(fake_coords[3])
+  corners, edges = find_corners_and_edges()
 
 coords = {
   1: (47, 30),
@@ -129,26 +116,25 @@ coords = {
 # Need to find a rotation / translation to map onto fake coords
 # The 8 ways to flip / rotate a grid; exactly one should line up all the
 # known lights with a single consistent translation.
-orientations = {
-  "identity": lambda x, y: (x, y),
-  "rot90": lambda x, y: (-y, x),
-  "rot180": lambda x, y: (-x, -y),
-  "rot270": lambda x, y: (y, -x),
-  "flip x": lambda x, y: (-x, y),
-  "flip y": lambda x, y: (x, -y),
-  "transpose": lambda x, y: (y, x),
-  "anti-transpose": lambda x, y: (-y, -x),
-}
+orientations = [
+  lambda x, y: (x, y),
+  lambda x, y: (-y, x),
+  lambda x, y: (-x, -y),
+  lambda x, y: (y, -x),
+  lambda x, y: (-x, y),
+  lambda x, y: (x, -y),
+  lambda x, y: (y, x),
+  lambda x, y: (-y, -x),
+]
 
 real_coords = None
-for name, f in orientations.items():
+for f in orientations:
   offsets = set()
   for n, (tx, ty) in coords.items():
     fx, fy = f(*fake_coords[n])
     offsets.add((tx - fx, ty - fy))
   if len(offsets) == 1:
     ox, oy = offsets.pop()
-    print("orientation", name, "offset", (ox, oy))
     real_coords = {}
     for n, (x, y) in fake_coords.items():
       fx, fy = f(x, y)
