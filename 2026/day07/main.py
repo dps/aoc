@@ -1,31 +1,44 @@
-from utils import *
+import sympy as sp
 
 D = [line.strip() for line in open("input")]
 
-instrs = {}
+xs = {}
+ys = {}
+def X(name):
+  if name not in xs:
+    xs[name] = sp.Symbol(f"{name}_x")
+  return xs[name]
+
+def Y(name):
+  if name not in ys:
+    ys[name] = sp.Symbol(f"{name}_y")
+  return ys[name]
+
+xeqs = []
+yeqs = []
 for line in D:
   key, instr = line.split(" is ")
-  instrs[key] = instr
+  if instr.startswith("at "):
+    x, y = map(int, instr[3:].split(","))
+    xeqs.append(sp.Eq(X(key), x))
+    yeqs.append(sp.Eq(Y(key), y))
+  elif instr.startswith("between "):
+    l, r = instr[len("between "):].split(" and ")
+    xeqs.append(sp.Eq(X(key), (X(l) + X(r)) / 2))
+    yeqs.append(sp.Eq(Y(key), (Y(l) + Y(r)) / 2 ))
+  else:
+    d, other = instr.split(" from ")
+    dx, dy = map(int, d.split(","))
+    xeqs.append(sp.Eq(X(key) - X(other), dx))
+    yeqs.append(sp.Eq(Y(key) - Y(other), dy))
 
-@cache
-def traverse(key):
-  i = instrs[key]
-  print(key, i)
-  if "at" in i:
-    print(key, "at", tuple(map(int, i.split("at ")[1].split(","))))
-    return tuple(map(int, i.split("at ")[1].split(",")))
-  elif "between" in i:
-    l,r = i.split("between ")[1].split(" and ")
-    pl = traverse(l)
-    pr = traverse(r)
-    print(key, "between", pl, pr, (pr[0] + (pr[0] - pl[0])//2, pr[1] + (pr[1] - pl[1])//2))
-    return (pl[0] + (pr[0] - pl[0])//2, pl[1] + (pr[1] - pl[1])//2) 
-  elif "from" in i:
-    d,ok = i.split(" from ")
-    dx,dy = map(int, d.split(","))
-    p = traverse(ok)
-    print()
-    return (p[0] + dx, p[1] + dy)
+xres = sp.linsolve(xeqs, list(xs.values()))
+yres = sp.linsolve(yeqs, list(ys.values()))
+xsol = dict(zip(xs, next(iter(xres))))
+ysol = dict(zip(ys, next(iter(yres))))
 
+def soln(key):
+  return(xsol[key], ysol[key])
 
-print(traverse("SHOVEL"))
+print(soln("SHOVEL"))
+print(soln("X"))
