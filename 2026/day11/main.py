@@ -74,5 +74,4 @@ for line in R:
 total = 0
 for lo,hi in accs:
     total += hi - lo + 1
-
 print(total)
